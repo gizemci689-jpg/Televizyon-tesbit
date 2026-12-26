@@ -1,0 +1,49 @@
+
+name: Android APK Derle
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Kodları indir
+        uses: actions/checkout@v4
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle kur
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Android projesini bul
+        run: |
+          find . -name settings.gradle -o -name settings.gradle.kts
+
+      - name: APK Derle
+        run: |
+          DIR=$(find . -name settings.gradle -o -name settings.gradle.kts | head -n 1 | xargs dirname)
+          if [ -z "$DIR" ]; then
+            echo "Android Gradle projesi bulunamadı!"
+            exit 1
+          fi
+          cd "$DIR"
+          gradle assembleDebug
+
+      - name: APK dosyasını yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: TV-Servis-APK
+          path: '**/build/outputs/apk/debug/*.apk'
